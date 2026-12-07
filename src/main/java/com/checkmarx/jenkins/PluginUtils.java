@@ -153,10 +153,7 @@ public class PluginUtils {
     private static final Pattern POLICY_BREAK_HEADER_PATTERN = Pattern.compile(
             "(?im)^[ \\t]*Policy (?:Management )?Violation[ \\t]*-[ \\t]*Break Build Enabled");
 
-    /**
-     * True only when the CLI output says policy evaluation breaks the build; violations that are
-     * exempted or non-blocking return false.
-     */
+    // True only if the CLI's effective (exemption-aware) decision is to break the build; exempted violations return false.
     public static boolean isPolicyViolated(String logs) {
         if (logs == null) {
             return false;
