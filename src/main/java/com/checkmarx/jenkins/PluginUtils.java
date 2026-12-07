@@ -148,23 +148,27 @@ public class PluginUtils {
         return "";
     }
 
+    private static final Pattern POLICY_OUTCOME_PATTERN = Pattern.compile(
+            "(?im)^[ \\t]*Policy Evaluation Outcome:[ \\t]*(?:(?<block>Block the build)|(?<allow>Allow the build to pass))");
+    private static final Pattern POLICY_BREAK_HEADER_PATTERN = Pattern.compile(
+            "(?im)^[ \\t]*Policy (?:Management )?Violation[ \\t]*-[ \\t]*Break Build Enabled");
+
+    /**
+     * True only when the CLI output says policy evaluation breaks the build; violations that are
+     * exempted or non-blocking return false.
+     */
     public static boolean isPolicyViolated(String logs) {
-            // Checking if policy violation message exists in the logs
-            final String policyViolationRegex = "Policy Management Violation[:\\s-].*";
-            final Pattern policyPattern = Pattern.compile(policyViolationRegex);
-            Matcher policyMatcher = policyPattern.matcher(logs);
-
-            if (policyMatcher.find()) {
-                // Checks if "Break Build: true"
-                final String breakBuildRegex = "Break Build:\\s*true";
-                final Pattern breakBuildPattern = Pattern.compile(breakBuildRegex, Pattern.CASE_INSENSITIVE);
-                Matcher breakBuildMatcher = breakBuildPattern.matcher(logs);
-
-                return breakBuildMatcher.find();
-            }
-
+        if (logs == null) {
             return false;
         }
+        // The CLI's effective decision (exemption-aware); newer CLIs print it explicitly.
+        final Matcher outcomeMatcher = POLICY_OUTCOME_PATTERN.matcher(logs);
+        if (outcomeMatcher.find()) {
+            return outcomeMatcher.group("block") != null;
+        }
+        // Older CLIs: only the "- Break Build Enabled" header reflects the effective decision.
+        return POLICY_BREAK_HEADER_PATTERN.matcher(logs).find();
+    }
 
     public static void insertSecretsAsEnvVars(ScanConfig scanConfig, EnvVars envVars) throws IOException, InterruptedException {
         envVars.put(CX_CLIENT_ID_ENV_KEY,scanConfig.getCheckmarxToken().getClientId());
