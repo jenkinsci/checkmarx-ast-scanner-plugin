@@ -304,7 +304,7 @@ public class CheckmarxScanBuilder extends Builder implements SimpleBuildStep {
 
             log.error(String.format("Exit code from AST-CLI: %s", exitCode));
             String logFile = fos.toString(String.valueOf(StandardCharsets.UTF_8));
-            log.info("Start to check for policy violations in the log file");
+            log.info("Checking for policy violations:");
 
             if (PluginUtils.isPolicyViolated(logFile)) {
                 log.info("Setting build result to FAILURE due to policy violation");
