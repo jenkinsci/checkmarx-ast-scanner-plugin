@@ -277,6 +277,7 @@ public class CheckmarxScanBuilder extends Builder implements SimpleBuildStep {
         arguments.add(argumentsForCommand);
 
         int exitCode = 0;
+        String policyFailureMessage = null;
         try {
             exitCode = launcher.launch().cmds(arguments).envs(envVars).stdout(
                     // Writing stdout to file
@@ -304,12 +305,15 @@ public class CheckmarxScanBuilder extends Builder implements SimpleBuildStep {
 
             log.error(String.format("Exit code from AST-CLI: %s", exitCode));
             String logFile = fos.toString(String.valueOf(StandardCharsets.UTF_8));
-            log.info("Start to check for policy violations in the log file");
+            log.info("Checking for policy violations:");
 
             if (PluginUtils.isPolicyViolated(logFile)) {
-                log.info("Setting build result to FAILURE due to policy violation");
                 run.setResult(Result.FAILURE);
-                throw new AbortException("Pipeline failed due to Policy Management Violation detected in scan results and break build set to true.");
+                log.info("Policy violation check completed: break build is enabled, build failed");
+                // Logged after report generation so it is the last policy line in the console.
+                policyFailureMessage = "Pipeline failed due to Policy Management Violation detected in scan results.";
+            } else {
+                log.info("Policy violation check completed: no break-build decision, build not failed by policy");
             }
 
         } catch (InterruptedException interruptedException) {
@@ -384,8 +388,14 @@ public class CheckmarxScanBuilder extends Builder implements SimpleBuildStep {
         if (exitCode != 0) {
             run.setResult(Result.FAILURE);
             log.info("Failed report generated");
+            if (policyFailureMessage != null) {
+                log.info(policyFailureMessage);
+            }
             throw new AbortException("Scan Failed");
         }else{
+            if (policyFailureMessage != null) {
+                log.info(policyFailureMessage);
+            }
             run.setResult(Result.SUCCESS);
         }
     }
