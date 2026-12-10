@@ -307,7 +307,6 @@ public class CheckmarxScanBuilder extends Builder implements SimpleBuildStep {
             log.info("Checking for policy violations:");
 
             if (PluginUtils.isPolicyViolated(logFile)) {
-                log.info("Setting build result to FAILURE due to policy violation");
                 run.setResult(Result.FAILURE);
                 log.info("Policy violation check completed: break build is enabled, build failed");
                 throw new AbortException("Pipeline failed due to Policy Management Violation detected in scan results and break build set to true.");
